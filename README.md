@@ -1,11 +1,11 @@
-# fin-integrity-fastapi
+# angela-fastapi
 
-FastAPI integration for [**fin-integrity**](https://github.com/HatemSaadallah/fin-integrity-python) — reconciliation-as-you-code. A lifespan initialiser wires up the client for you, and a drop-in router records processor-side Stripe events automatically.
+FastAPI integration for [**angela**](https://github.com/useangela/angela-python) — reconciliation-as-you-code. A lifespan initialiser wires up the client for you, and a drop-in router records processor-side Stripe events automatically.
 
 ## Install
 
 ```bash
-pip install fin-integrity-fastapi
+pip install angela-fastapi
 ```
 
 ## Setup
@@ -13,15 +13,15 @@ pip install fin-integrity-fastapi
 ```python
 import os
 from fastapi import FastAPI
-from fin_integrity_fastapi import (
+from angela_fastapi import (
     create_stripe_webhook_router,
-    finintegrity_lifespan,
+    angela_lifespan,
     get_client,
 )
 
 app = FastAPI(
-    lifespan=finintegrity_lifespan(
-        api_key=os.environ["FIN_INTEGRITY_KEY"],
+    lifespan=angela_lifespan(
+        api_key=os.environ["ANGELA_KEY"],
         environment="production",
     ),
 )
@@ -40,7 +40,7 @@ The lifespan initialises the singleton on startup and drains queued events on sh
 Wherever you post to your books, record the ledger side with the **same reference**:
 
 ```python
-from fin_integrity_fastapi import get_client
+from angela_fastapi import get_client
 
 get_client().ledger.record(
     type="payment",
@@ -51,10 +51,10 @@ get_client().ledger.record(
 )
 ```
 
-fin-integrity matches the two sides by `reference` + `type`, then compares amount and currency — surfacing missing entries, duplicates, missing refunds, and mismatches as incidents.
+angela matches the two sides by `reference` + `type`, then compares amount and currency — surfacing missing entries, duplicates, missing refunds, and mismatches as incidents.
 
 > Tip: set `metadata={"reference": order.reference}` on the Stripe PaymentIntent so both sides share the same key. Otherwise the Stripe object id is used.
 
 ## License
 
-MIT © fin-integrity
+MIT © angela

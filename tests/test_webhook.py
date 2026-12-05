@@ -5,8 +5,8 @@ import unittest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from fin_integrity import init, get_client
-from fin_integrity_fastapi import create_stripe_webhook_router
+from angela import init, get_client
+from angela_fastapi import create_stripe_webhook_router
 
 
 def event(type, obj):

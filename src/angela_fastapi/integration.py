@@ -1,4 +1,4 @@
-"""FastAPI helpers for fin-integrity: a lifespan initialiser and a drop-in
+"""FastAPI helpers for angela: a lifespan initialiser and a drop-in
 Stripe webhook router."""
 import logging
 from contextlib import asynccontextmanager
@@ -6,11 +6,11 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Request, Response
 
-from fin_integrity import get_client, init
+from angela import get_client, init
 
 logger = logging.getLogger(__name__)
 
-# Stripe event type -> (fin-integrity type, status)
+# Stripe event type -> (angela type, status)
 _TYPES = {
     "charge.succeeded": ("payment", "succeeded"),
     "payment_intent.succeeded": ("payment", "succeeded"),
@@ -23,7 +23,7 @@ _DISPUTE_EVENTS = (
     "charge.dispute.updated",
 )
 
-# Stripe dispute status -> fin-integrity status. The server's enum accepts
+# Stripe dispute status -> angela status. The server's enum accepts
 # exactly needs_response | under_review | won | lost and rejects anything else
 # at insert, so an unmapped status is skipped rather than sent and dropped.
 # Only `lost` is settled money-out.
@@ -45,7 +45,7 @@ _SUBSCRIPTION_EVENTS = (
     "customer.subscription.deleted",
 )
 
-# Stripe subscription status -> fin-integrity status (active | past_due |
+# Stripe subscription status -> angela status (active | past_due |
 # canceled | paused | trialing).
 _SUBSCRIPTION_STATUSES = {
     "active": "active",
@@ -129,7 +129,7 @@ def _environment_for(event, override=None):
 
 
 def _record(fi, event, environment=None):
-    """Map one Stripe event onto fin-integrity. Unknown events are ignored."""
+    """Map one Stripe event onto angela. Unknown events are ignored."""
     event_type = event["type"]
     obj = event["data"]["object"]
 
@@ -138,7 +138,7 @@ def _record(fi, event, environment=None):
         amount = _amount(obj)
         if amount is None:
             logger.warning(
-                "fin-integrity: %s %s carries no amount — skipped",
+                "angela: %s %s carries no amount — skipped",
                 event_type, obj.get("id"),
             )
             return
@@ -158,14 +158,14 @@ def _record(fi, event, environment=None):
         status = _DISPUTE_STATUSES.get(obj.get("status"))
         if status is None:
             logger.warning(
-                "fin-integrity: dispute %s has unmappable status %r — skipped",
+                "angela: dispute %s has unmappable status %r — skipped",
                 obj.get("id"), obj.get("status"),
             )
             return
         amount = _amount(obj)
         if amount is None:
             logger.warning(
-                "fin-integrity: dispute %s carries no amount — skipped", obj.get("id"),
+                "angela: dispute %s carries no amount — skipped", obj.get("id"),
             )
             return
         charge = _id_of(obj.get("charge"))
@@ -186,7 +186,7 @@ def _record(fi, event, environment=None):
         status = _SUBSCRIPTION_STATUSES.get(obj.get("status"))
         if status is None:
             logger.warning(
-                "fin-integrity: subscription %s has unmappable status %r — skipped",
+                "angela: subscription %s has unmappable status %r — skipped",
                 obj.get("id"), obj.get("status"),
             )
             return
@@ -194,7 +194,7 @@ def _record(fi, event, environment=None):
         amount = price.get("unit_amount")
         if amount is None:
             logger.warning(
-                "fin-integrity: subscription %s carries no price amount — skipped",
+                "angela: subscription %s carries no price amount — skipped",
                 obj.get("id"),
             )
             return
@@ -220,7 +220,7 @@ def _record(fi, event, environment=None):
         amount = obj.get("amount_paid")
         if amount is None:
             logger.warning(
-                "fin-integrity: invoice %s carries no amount_paid — skipped",
+                "angela: invoice %s carries no amount_paid — skipped",
                 obj.get("id"),
             )
             return
@@ -247,11 +247,11 @@ def _record(fi, event, environment=None):
         )
 
 
-def finintegrity_lifespan(**config):
+def angela_lifespan(**config):
     """Return a FastAPI lifespan that inits the client on startup and drains
     it on shutdown.
 
-        app = FastAPI(lifespan=finintegrity_lifespan(api_key=...))
+        app = FastAPI(lifespan=angela_lifespan(api_key=...))
     """
 
     @asynccontextmanager
